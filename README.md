@@ -19,6 +19,17 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 Open http://127.0.0.1:8000
 
+## Start automatically on login (Windows)
+```
+powershell -ExecutionPolicy Bypass -File scripts\install-autostart.ps1
+```
+This adds a hidden startup shortcut and a desktop link to Nova's page. Nova then runs in the
+background whenever you are logged in, so reminders fire without you opening a terminal.
+- Logs: `data/nova.log`
+- After changing Nova's code, apply it with `scripts\restart-nova.ps1`
+- Remove it with `scripts\uninstall-autostart.ps1` (add `-Stop` to also stop the running copy)
+- `start_nova.bat` still runs Nova in a visible console, which is handy for debugging
+
 ## How it works
 - `app/brain.py`: builds the system prompt (profile + today's schedule + memories) and calls the model.
 - `app/scheduler.py`: checks every 30s and fires desktop + in-page reminders.
