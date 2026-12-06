@@ -3,7 +3,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from . import db
+from . import actions, db
 
 PROVIDER = os.getenv("NOVA_PROVIDER", "gemini").lower()  # "gemini" or "openai"
 MODEL = os.getenv("NOVA_MODEL", "gemini-2.5-flash" if PROVIDER == "gemini" else "gpt-4o-mini")
@@ -56,14 +56,25 @@ def system_prompt():
     now = datetime.now()
     profile = PROFILE.read_text(encoding="utf-8") if PROFILE.exists() else "(no profile yet)"
     with db.conn() as c:
-        today = c.execute(
-            "SELECT start, end, title FROM schedule WHERE day=? ORDER BY start", (now.weekday(),)
+        slots = c.execute(
+            "SELECT id, day, start, end, title FROM schedule ORDER BY day, start"
         ).fetchall()
         mem = c.execute("SELECT text FROM memory ORDER BY id DESC LIMIT 40").fetchall()
+        rems = c.execute(
+            "SELECT id, date, time, title FROM reminders WHERE notified=0 OR date>=? "
+            "ORDER BY date, time LIMIT 20",
+            (now.strftime("%Y-%m-%d"),),
+        ).fetchall()
 
-    today_txt = "\n".join(
-        f"- {r['start']}{'-' + r['end'] if r['end'] else ''} {r['title']}" for r in today
-    ) or "- (nothing scheduled)"
+    lines = []
+    for r in slots:
+        today = " (today)" if r["day"] == now.weekday() else ""
+        span = f"{r['start']}-{r['end']}" if r["end"] else r["start"]
+        lines.append(f"- [{r['id']}] {DAYS[r['day']]}{today} {span} {r['title']}")
+    week_txt = "\n".join(lines) or "- (nothing scheduled)"
+    rem_txt = "\n".join(
+        f"- [{r['id']}] {r['date']} {r['time']} {r['title']}" for r in rems
+    ) or "- (none)"
     mem_txt = "\n".join(f"- {r['text']}" for r in reversed(mem)) or "- (nothing yet)"
 
     return f"""You are Nova, a personal assistant, daily-life partner and tutor for one person.
@@ -74,8 +85,11 @@ ABOUT THE USER
 
 NOW: {DAYS[now.weekday()]} {now:%Y-%m-%d %H:%M}
 
-TODAY'S SCHEDULE
-{today_txt}
+WEEKLY SCHEDULE (the number in brackets is the slot id)
+{week_txt}
+
+ONE-OFF REMINDERS (the number in brackets is the reminder id)
+{rem_txt}
 
 WHAT YOU REMEMBER
 {mem_txt}
@@ -83,7 +97,18 @@ WHAT YOU REMEMBER
 RULES
 - Use the schedule to say what the user should be doing now or next when relevant.
 - As a tutor: explain simply, then check understanding with a short question or quiz.
-- You cannot change the schedule yourself yet. If asked, tell the user to use the schedule panel.
+- To change the schedule, say briefly what you propose, then end with one line per change:
+  [[action: {{"op": "add", "day": 0, "start": "09:00", "end": "11:00", "title": "Python practice"}}]]
+  [[action: {{"op": "update", "id": 3, "start": "17:00"}}]]
+  [[action: {{"op": "delete", "id": 3}}]]
+  day is 0=Monday to 6=Sunday, times are 24h HH:MM, id comes from the schedule above. For update, include
+  only the fields that change. The user must approve every change, so never say it is already done.
+- For a one-off reminder on a specific date (not repeating weekly), use:
+  [[action: {{"op": "add_reminder", "date": "2026-12-12", "time": "14:00", "title": "Call the bank"}}]]
+  [[action: {{"op": "update_reminder", "id": 2, "time": "15:00"}}]]
+  [[action: {{"op": "delete_reminder", "id": 2}}]]
+  date is YYYY-MM-DD. Work out words like "tomorrow" or "next Friday" from NOW above. Reminder ids are
+  separate from slot ids. Use weekly slots for things that repeat every week.
 - If the user shares a durable fact, goal, preference or learning progress worth keeping, end your reply
   with one line like [[remember: short fact]]. Do not use it for small talk or temporary things.
 """
@@ -98,11 +123,20 @@ def chat(user_text):
     raw = complete(system_prompt(), history)
 
     facts = [f.strip() for f in REMEMBER.findall(raw) if f.strip()]
-    reply = REMEMBER.sub("", raw).strip()
+    text, found = actions.extract(REMEMBER.sub("", raw))
+    reply = text.strip()
+
+    proposals = []
+    for a in found:
+        lab = actions.label(a)
+        if lab:
+            proposals.append({"action": a.model_dump(exclude_none=True), "label": lab})
+    if not reply and proposals:
+        reply = "Here is the change I propose. Approve it below."
 
     with db.conn() as c:
         c.execute("INSERT INTO messages(role, content) VALUES('user', ?)", (user_text,))
         c.execute("INSERT INTO messages(role, content) VALUES('assistant', ?)", (reply,))
         for f in facts:
             c.execute("INSERT INTO memory(text) VALUES(?)", (f,))
-    return reply
+    return {"reply": reply, "actions": proposals}
