@@ -30,6 +30,16 @@ background whenever you are logged in, so reminders fire without you opening a t
 - Remove it with `scripts\uninstall-autostart.ps1` (add `-Stop` to also stop the running copy)
 - `start_nova.bat` still runs Nova in a visible console, which is handy for debugging
 
+## Daily-life features
+- **Today panel**: shows what is on now and next, with Done / Skip buttons. Chat chips ask Nova
+  "What should I be doing now?" with the live context.
+- **Check-ins**: 10 minutes after a slot ends with no Done/Skip, Nova asks once for an update
+  (never for slots that ended more than 2 hours ago, so starting late will not spam you).
+- **Morning briefing**: a notification at `NOVA_BRIEFING_TIME` (default 07:00) with today's slots,
+  reminders and yesterday's result. If the PC starts later, it is sent on startup until 21:00.
+- Nova sees your last 7 days of Done/Skip marks, so it can point out patterns.
+- A slot with no end time is treated as 60 minutes long.
+
 ## How it works
 - `app/brain.py`: builds the system prompt (profile + today's schedule + memories) and calls the model.
 - `app/scheduler.py`: checks every 30s and fires desktop + in-page reminders.
