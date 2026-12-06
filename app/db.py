@@ -47,5 +47,13 @@ def init():
                 seen INTEGER DEFAULT 0,
                 created TEXT DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS reminders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                date TEXT NOT NULL,              -- YYYY-MM-DD
+                time TEXT NOT NULL,              -- HH:MM (24h)
+                title TEXT NOT NULL,
+                notes TEXT,
+                notified INTEGER DEFAULT 0
+            );
             """
         )
