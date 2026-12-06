@@ -3,7 +3,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from . import actions, db
+from . import actions, coach, db
 
 PROVIDER = os.getenv("NOVA_PROVIDER", "gemini").lower()  # "gemini" or "openai"
 MODEL = os.getenv("NOVA_MODEL", "gemini-2.5-flash" if PROVIDER == "gemini" else "gpt-4o-mini")
@@ -85,6 +85,8 @@ ABOUT THE USER
 
 NOW: {DAYS[now.weekday()]} {now:%Y-%m-%d %H:%M}
 
+{coach.prompt_context(now)}
+
 WEEKLY SCHEDULE (the number in brackets is the slot id)
 {week_txt}
 
@@ -95,7 +97,11 @@ WHAT YOU REMEMBER
 {mem_txt}
 
 RULES
-- Use the schedule to say what the user should be doing now or next when relevant.
+- Use the schedule to say what the user should be doing now or next when relevant. For "what should I be
+  doing now?", answer from RIGHT NOW: the current slot, or the next one and how long until it.
+- If something has passed with no update, ask briefly whether it was done or skipped and remind the user to
+  mark it in the Today panel. Do not scold. Use LAST 7 DAYS to notice patterns (for example a slot that keeps
+  getting skipped) and mention them kindly and directly, once.
 - As a tutor: explain simply, then check understanding with a short question or quiz.
 - To change the schedule, say briefly what you propose, then end with one line per change:
   [[action: {{"op": "add", "day": 0, "start": "09:00", "end": "11:00", "title": "Python practice"}}]]
