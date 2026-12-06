@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
-from . import db
+from . import coach, db
 
 TIME = r"^([01]\d|2[0-3]):[0-5]\d$"
 DATE = r"^\d{4}-\d{2}-\d{2}$"
@@ -141,4 +141,6 @@ def apply(a):
             fields["last_notified"] = None  # let the reminder fire again at the new time
         sets = ", ".join(f"{k}=?" for k in fields)  # keys come from the fixed list above
         c.execute(f"UPDATE schedule SET {sets} WHERE id=?", (*fields.values(), a.id))
+        if {"day", "start", "end"} & fields.keys():
+            coach.reset_today(c, a.id)  # forget today's unanswered check-in for the moved slot
         return {"ok": True}
