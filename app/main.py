@@ -5,13 +5,14 @@ load_dotenv()
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import actions, brain, db
+from . import actions, brain, coach, db
 from .scheduler import scheduler
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
@@ -45,6 +46,10 @@ class ReminderIn(BaseModel):
     time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     title: str = Field(min_length=1, max_length=200)
     notes: str | None = Field(default=None, max_length=500)
+
+
+class StatusIn(BaseModel):
+    status: Literal["done", "skipped", "clear"]
 
 
 def _check_date(d):
@@ -100,6 +105,7 @@ def edit_slot(slot_id: int, s: SlotIn):
             "UPDATE schedule SET day=?, start=?, end=?, title=?, notes=?, last_notified=NULL WHERE id=?",
             (s.day, s.start, s.end, s.title, s.notes, slot_id),
         )
+        coach.reset_today(c, slot_id)
     if cur.rowcount == 0:
         raise HTTPException(404, "Slot not found")
     return {"ok": True}
@@ -163,6 +169,25 @@ def apply_action(a: actions.Action):
         return actions.apply(a)
     except ValueError as e:
         raise HTTPException(400, str(e))
+
+
+@app.get("/api/today")
+def today():
+    return coach.today_payload(datetime.now())
+
+
+@app.post("/api/today/{slot_id}/status")
+def mark_slot(slot_id: int, body: StatusIn):
+    try:
+        coach.set_status(slot_id, body.status, datetime.now())
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    return {"ok": True}
+
+
+@app.get("/api/briefing")
+def briefing():
+    return {"text": coach.build_briefing(datetime.now())}
 
 
 @app.get("/api/notifications")
