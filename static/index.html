@@ -29,6 +29,10 @@ button.ghost{background:none;color:var(--muted);padding:0 6px}
 .day{margin:10px 0 2px;font-weight:600}
 .add{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px}
 .add input[name=title]{grid-column:1/-1}.add button{grid-column:1/-1}
+.add.rem{grid-template-columns:1fr 1fr}
+.slot span:last-child{white-space:nowrap}
+.act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-color:var(--accent)}
+.act button{padding:4px 10px}
 #toasts{position:fixed;right:16px;top:16px;display:flex;flex-direction:column;gap:8px;z-index:5}
 .toast{background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;max-width:280px;white-space:pre-wrap;cursor:pointer}
 </style>
@@ -51,9 +55,22 @@ button.ghost{background:none;color:var(--muted);padding:0 6px}
         <input type="time" name="end">
         <input type="text" name="title" placeholder="What should you be doing?" required>
         <input type="text" name="notes" placeholder="Notes (optional)" style="grid-column:1/-1">
-        <button>Add</button>
+        <button id="addBtn">Add</button>
+        <button type="button" class="ghost" id="cancelEdit" hidden>Cancel edit</button>
       </form>
       <div id="schedule"></div>
+    </div>
+    <div>
+      <h2>One-off reminders</h2>
+      <form class="add rem" id="addRem">
+        <input type="date" name="date" required>
+        <input type="time" name="time" required>
+        <input type="text" name="title" placeholder="Remind me to..." required>
+        <input type="text" name="notes" placeholder="Notes (optional)" style="grid-column:1/-1">
+        <button id="addRemBtn">Add reminder</button>
+        <button type="button" class="ghost" id="cancelRem" hidden>Cancel edit</button>
+      </form>
+      <div id="reminders"></div>
     </div>
     <div>
       <h2>What Nova remembers</h2>
@@ -83,30 +100,116 @@ $("#chat").onsubmit = async e => {
   const wait = bubble("assistant", "...");
   try {
     const r = await api("/api/chat", {method: "POST", headers: JSONH, body: JSON.stringify({message: t})});
-    wait.textContent = r.reply; loadMemory();
+    wait.textContent = r.reply; showActions(r.actions || []); loadMemory();
   } catch (err) { wait.textContent = "Error: " + err.message; }
 };
+function showActions(list) {
+  list.forEach(a => {
+    const box = document.createElement("div"); box.className = "msg assistant act";
+    const t = document.createElement("span"); t.textContent = a.label;
+    const ok = document.createElement("button"); ok.textContent = "Approve";
+    const no = document.createElement("button"); no.className = "ghost"; no.textContent = "Dismiss";
+    ok.onclick = async () => {
+      try {
+        await api("/api/actions/apply", {method: "POST", headers: JSONH, body: JSON.stringify(a.action)});
+        t.textContent = "Done: " + a.label; loadSchedule(); loadReminders();
+      } catch (err) { t.textContent = "Failed: " + err.message; }
+      ok.remove(); no.remove();
+    };
+    no.onclick = () => box.remove();
+    box.append(t, ok, no); $("#log").appendChild(box); $("#log").scrollTop = 1e9;
+  });
+}
 DAYS.forEach((d, i) => $("#add select").add(new Option(d, i)));
-$("#add").onsubmit = async e => {
+function toast(text) {
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = text;
+  t.onclick = () => t.remove(); $("#toasts").appendChild(t); setTimeout(() => t.remove(), 6000);
+}
+function line(text, onEdit, onDelete) {
+  const d = document.createElement("div"); d.className = "slot";
+  const s = document.createElement("span"); s.textContent = text;
+  const b = document.createElement("span");
+  const e = document.createElement("button"); e.className = "ghost"; e.textContent = "edit"; e.onclick = onEdit;
+  const x = document.createElement("button"); x.className = "ghost"; x.textContent = "x"; x.onclick = onDelete;
+  b.append(e, x); d.append(s, b); return d;
+}
+function localDate() {
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+// ---- weekly schedule (add / edit / delete) ----
+const slotForm = $("#add");
+let editSlot = null;
+function resetSlotForm() {
+  editSlot = null; slotForm.reset();
+  $("#addBtn").textContent = "Add"; $("#cancelEdit").hidden = true;
+}
+$("#cancelEdit").onclick = resetSlotForm;
+slotForm.onsubmit = async e => {
   e.preventDefault();
-  const f = new FormData(e.target);
-  await api("/api/schedule", {method: "POST", headers: JSONH, body: JSON.stringify({
+  const f = new FormData(slotForm), el = slotForm.elements;
+  const body = JSON.stringify({
     day: +f.get("day"), start: f.get("start"), end: f.get("end") || null,
-    title: f.get("title"), notes: f.get("notes") || null})});
-  e.target.title.value = ""; e.target.notes.value = ""; loadSchedule();
+    title: f.get("title"), notes: f.get("notes") || null});
+  try {
+    if (editSlot) await api("/api/schedule/" + editSlot, {method: "PUT", headers: JSONH, body});
+    else await api("/api/schedule", {method: "POST", headers: JSONH, body});
+    const day = el.day.value; resetSlotForm(); el.day.value = day; loadSchedule();
+  } catch (err) { toast("Could not save slot: " + err.message); }
 };
+function startEditSlot(r) {
+  const el = slotForm.elements; editSlot = r.id;
+  el.day.value = r.day; el.start.value = r.start; el.end.value = r.end || "";
+  el.title.value = r.title; el.notes.value = r.notes || "";
+  $("#addBtn").textContent = "Save"; $("#cancelEdit").hidden = false; el.title.focus();
+}
 async function loadSchedule() {
   const rows = await api("/api/schedule"), box = $("#schedule"); box.innerHTML = "";
   let last = -1;
   rows.forEach(r => {
     if (r.day !== last) { const h = document.createElement("div"); h.className = "day"; h.textContent = DAYS[r.day]; box.appendChild(h); last = r.day; }
-    const d = document.createElement("div"); d.className = "slot";
-    const s = document.createElement("span"); s.textContent = `${r.start}${r.end ? "-" + r.end : ""}  ${r.title}`;
-    const x = document.createElement("button"); x.className = "ghost"; x.textContent = "x";
-    x.onclick = async () => { await api("/api/schedule/" + r.id, {method: "DELETE"}); loadSchedule(); };
-    d.append(s, x); box.appendChild(d);
+    box.appendChild(line(`${r.start}${r.end ? "-" + r.end : ""}  ${r.title}`, () => startEditSlot(r), async () => {
+      await api("/api/schedule/" + r.id, {method: "DELETE"});
+      if (editSlot === r.id) resetSlotForm();
+      loadSchedule();
+    }));
   });
   if (!rows.length) box.textContent = "Nothing yet. Add your first slot above.";
+}
+
+// ---- one-off dated reminders (add / edit / delete) ----
+const remForm = $("#addRem");
+let editRem = null;
+function resetRemForm() {
+  editRem = null; remForm.reset(); remForm.elements.date.value = localDate();
+  $("#addRemBtn").textContent = "Add reminder"; $("#cancelRem").hidden = true;
+}
+$("#cancelRem").onclick = resetRemForm;
+remForm.onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(remForm);
+  const body = JSON.stringify({
+    date: f.get("date"), time: f.get("time"), title: f.get("title"), notes: f.get("notes") || null});
+  try {
+    if (editRem) await api("/api/reminders/" + editRem, {method: "PUT", headers: JSONH, body});
+    else await api("/api/reminders", {method: "POST", headers: JSONH, body});
+    resetRemForm(); loadReminders();
+  } catch (err) { toast("Could not save reminder: " + err.message); }
+};
+function startEditRem(r) {
+  const el = remForm.elements; editRem = r.id;
+  el.date.value = r.date; el.time.value = r.time; el.title.value = r.title; el.notes.value = r.notes || "";
+  $("#addRemBtn").textContent = "Save"; $("#cancelRem").hidden = false; el.title.focus();
+}
+async function loadReminders() {
+  const rows = await api("/api/reminders"), box = $("#reminders"); box.innerHTML = "";
+  rows.forEach(r => box.appendChild(line(`${r.date} ${r.time}  ${r.title}`, () => startEditRem(r), async () => {
+    await api("/api/reminders/" + r.id, {method: "DELETE"});
+    if (editRem === r.id) resetRemForm();
+    loadReminders();
+  })));
+  if (!rows.length) box.textContent = "No one-off reminders.";
 }
 async function loadMemory() {
   const rows = await api("/api/memory"), box = $("#memory"); box.innerHTML = "";
@@ -129,7 +232,7 @@ async function poll() {
 }
 (async () => {
   (await api("/api/history")).forEach(m => bubble(m.role, m.content));
-  loadSchedule(); loadMemory(); setInterval(poll, 15000);
+  resetRemForm(); loadSchedule(); loadReminders(); loadMemory(); setInterval(poll, 15000);
 })();
 </script>
 </body>
