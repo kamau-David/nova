@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova</title>
+<style>
+:root{--bg:#0f1115;--panel:#181b22;--text:#e8eaf0;--muted:#8b90a0;--accent:#6ea8ff;--border:#272b35;--user:#23304a}
+@media (prefers-color-scheme: light){:root{--bg:#f5f6f8;--panel:#fff;--text:#1b1e26;--muted:#6a7080;--accent:#2f6fe4;--border:#dfe2e8;--user:#e3ecff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--border);font-weight:600}
+header span{color:var(--accent)}
+main{display:grid;grid-template-columns:2fr 1fr;gap:16px;padding:16px;height:calc(100vh - 53px)}
+@media (max-width:800px){main{grid-template-columns:1fr;height:auto}}
+section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;min-height:0}
+h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+#log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:300px}
+.msg{padding:8px 12px;border-radius:10px;max-width:85%;white-space:pre-wrap;border:1px solid var(--border)}
+.msg.user{align-self:flex-end;background:var(--user)}
+.msg.assistant{align-self:flex-start}
+form.row{display:flex;gap:8px;margin-top:10px}
+input,select,button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px}
+input[type=text]{flex:1;min-width:0}
+button{cursor:pointer;background:var(--accent);color:#fff;border:0}
+button.ghost{background:none;color:var(--muted);padding:0 6px}
+.side{overflow-y:auto;gap:12px}
+.slot{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)}
+.day{margin:10px 0 2px;font-weight:600}
+.add{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px}
+.add input[name=title]{grid-column:1/-1}.add button{grid-column:1/-1}
+#toasts{position:fixed;right:16px;top:16px;display:flex;flex-direction:column;gap:8px;z-index:5}
+.toast{background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;max-width:280px;white-space:pre-wrap;cursor:pointer}
+</style>
+</head>
+<body>
+<header><span>Nova</span> &middot; personal assistant</header>
+<div id="toasts"></div>
+<main>
+  <section>
+    <h2>Chat</h2>
+    <div id="log"></div>
+    <form class="row" id="chat"><input type="text" id="input" placeholder="Talk to Nova..." autocomplete="off" autofocus><button>Send</button></form>
+  </section>
+  <section class="side">
+    <div>
+      <h2>Weekly schedule</h2>
+      <form class="add" id="add">
+        <select name="day"></select>
+        <input type="time" name="start" required>
+        <input type="time" name="end">
+        <input type="text" name="title" placeholder="What should you be doing?" required>
+        <input type="text" name="notes" placeholder="Notes (optional)" style="grid-column:1/-1">
+        <button>Add</button>
+      </form>
+      <div id="schedule"></div>
+    </div>
+    <div>
+      <h2>What Nova remembers</h2>
+      <div id="memory"></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const JSONH = {"Content-Type": "application/json"};
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+function bubble(role, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + role; d.textContent = text;
+  $("#log").appendChild(d); $("#log").scrollTop = 1e9;
+  return d;
+}
+$("#chat").onsubmit = async e => {
+  e.preventDefault();
+  const t = $("#input").value.trim(); if (!t) return;
+  $("#input").value = ""; bubble("user", t);
+  const wait = bubble("assistant", "...");
+  try {
+    const r = await api("/api/chat", {method: "POST", headers: JSONH, body: JSON.stringify({message: t})});
+    wait.textContent = r.reply; loadMemory();
+  } catch (err) { wait.textContent = "Error: " + err.message; }
+};
+DAYS.forEach((d, i) => $("#add select").add(new Option(d, i)));
+$("#add").onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  await api("/api/schedule", {method: "POST", headers: JSONH, body: JSON.stringify({
+    day: +f.get("day"), start: f.get("start"), end: f.get("end") || null,
+    title: f.get("title"), notes: f.get("notes") || null})});
+  e.target.title.value = ""; e.target.notes.value = ""; loadSchedule();
+};
+async function loadSchedule() {
+  const rows = await api("/api/schedule"), box = $("#schedule"); box.innerHTML = "";
+  let last = -1;
+  rows.forEach(r => {
+    if (r.day !== last) { const h = document.createElement("div"); h.className = "day"; h.textContent = DAYS[r.day]; box.appendChild(h); last = r.day; }
+    const d = document.createElement("div"); d.className = "slot";
+    const s = document.createElement("span"); s.textContent = `${r.start}${r.end ? "-" + r.end : ""}  ${r.title}`;
+    const x = document.createElement("button"); x.className = "ghost"; x.textContent = "x";
+    x.onclick = async () => { await api("/api/schedule/" + r.id, {method: "DELETE"}); loadSchedule(); };
+    d.append(s, x); box.appendChild(d);
+  });
+  if (!rows.length) box.textContent = "Nothing yet. Add your first slot above.";
+}
+async function loadMemory() {
+  const rows = await api("/api/memory"), box = $("#memory"); box.innerHTML = "";
+  rows.forEach(r => {
+    const d = document.createElement("div"); d.className = "slot";
+    const s = document.createElement("span"); s.textContent = r.text;
+    const x = document.createElement("button"); x.className = "ghost"; x.textContent = "x";
+    x.onclick = async () => { await api("/api/memory/" + r.id, {method: "DELETE"}); loadMemory(); };
+    d.append(s, x); box.appendChild(d);
+  });
+  if (!rows.length) box.textContent = "Nothing yet.";
+}
+async function poll() {
+  try {
+    (await api("/api/notifications")).forEach(n => {
+      const t = document.createElement("div"); t.className = "toast"; t.textContent = n.text;
+      t.onclick = () => t.remove(); $("#toasts").appendChild(t);
+    });
+  } catch (_) {}
+}
+(async () => {
+  (await api("/api/history")).forEach(m => bubble(m.role, m.content));
+  loadSchedule(); loadMemory(); setInterval(poll, 15000);
+})();
+</script>
+</body>
+</html>
