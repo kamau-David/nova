@@ -31,6 +31,14 @@ button.ghost{background:none;color:var(--muted);padding:0 6px}
 .add input[name=title]{grid-column:1/-1}.add button{grid-column:1/-1}
 .add.rem{grid-template-columns:1fr 1fr}
 .slot span:last-child{white-space:nowrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{background:none;color:var(--accent);border:1px solid var(--border);border-radius:999px;padding:4px 12px;font-size:13px}
+.mini{padding:2px 8px;margin-left:4px}
+.nowline{color:var(--muted);margin:0 0 6px}
+.state-done{color:var(--muted);text-decoration:line-through}
+.state-skipped{color:var(--muted)}
+.state-now{font-weight:600}
+.state-pending{color:#e0a030}
 .act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-color:var(--accent)}
 .act button{padding:4px 10px}
 #toasts{position:fixed;right:16px;top:16px;display:flex;flex-direction:column;gap:8px;z-index:5}
@@ -44,9 +52,18 @@ button.ghost{background:none;color:var(--muted);padding:0 6px}
   <section>
     <h2>Chat</h2>
     <div id="log"></div>
+    <div class="chips">
+      <button class="chip" type="button" data-q="What should I be doing now?">What should I be doing now?</button>
+      <button class="chip" type="button" data-q="Help me plan the rest of my day.">Plan the rest of my day</button>
+    </div>
     <form class="row" id="chat"><input type="text" id="input" placeholder="Talk to Nova..." autocomplete="off" autofocus><button>Send</button></form>
   </section>
   <section class="side">
+    <div>
+      <h2>Today <button class="ghost" type="button" id="briefBtn">briefing</button></h2>
+      <div class="nowline" id="nowline"></div>
+      <div id="today"></div>
+    </div>
     <div>
       <h2>Weekly schedule</h2>
       <form class="add" id="add">
@@ -93,16 +110,20 @@ function bubble(role, text) {
   $("#log").appendChild(d); $("#log").scrollTop = 1e9;
   return d;
 }
-$("#chat").onsubmit = async e => {
-  e.preventDefault();
-  const t = $("#input").value.trim(); if (!t) return;
-  $("#input").value = ""; bubble("user", t);
+async function sendMessage(t) {
+  bubble("user", t);
   const wait = bubble("assistant", "...");
   try {
     const r = await api("/api/chat", {method: "POST", headers: JSONH, body: JSON.stringify({message: t})});
     wait.textContent = r.reply; showActions(r.actions || []); loadMemory();
   } catch (err) { wait.textContent = "Error: " + err.message; }
+}
+$("#chat").onsubmit = e => {
+  e.preventDefault();
+  const t = $("#input").value.trim(); if (!t) return;
+  $("#input").value = ""; sendMessage(t);
 };
+document.querySelectorAll(".chip").forEach(b => b.onclick = () => sendMessage(b.dataset.q));
 function showActions(list) {
   list.forEach(a => {
     const box = document.createElement("div"); box.className = "msg assistant act";
@@ -176,6 +197,7 @@ async function loadSchedule() {
     }));
   });
   if (!rows.length) box.textContent = "Nothing yet. Add your first slot above.";
+  loadToday();
 }
 
 // ---- one-off dated reminders (add / edit / delete) ----
@@ -211,6 +233,40 @@ async function loadReminders() {
   })));
   if (!rows.length) box.textContent = "No one-off reminders.";
 }
+// ---- Today: now/next, done / skipped, check-ins ----
+const STATE_LABEL = {done: "Done", skipped: "Skipped", now: "Now", pending: "No update"};
+function fmtMin(n) { return n < 60 ? `${n} min` : `${Math.floor(n / 60)}h ${String(n % 60).padStart(2, "0")}m`; }
+async function markSlot(id, status) {
+  try {
+    await api(`/api/today/${id}/status`, {method: "POST", headers: JSONH, body: JSON.stringify({status})});
+    loadToday();
+  } catch (err) { toast("Could not update: " + err.message); }
+}
+function miniBtn(label, ghost, onClick) {
+  const b = document.createElement("button"); b.className = "mini" + (ghost ? " ghost" : "");
+  b.textContent = label; b.onclick = onClick; return b;
+}
+async function loadToday() {
+  let t; try { t = await api("/api/today"); } catch (_) { return; }
+  const box = $("#today"); box.innerHTML = "";
+  let head = t.now.length ? "Now: " + t.now.map(i => i.title).join(", ") : "Nothing scheduled right now.";
+  if (t.next) head += `   Next: ${t.next.start} ${t.next.title} (in ${fmtMin(t.next.minutes_until)})`;
+  $("#nowline").textContent = head;
+  t.items.forEach(i => {
+    const d = document.createElement("div"); d.className = "slot state-" + i.state;
+    const s = document.createElement("span");
+    s.textContent = `${i.start}${i.end ? "-" + i.end : ""}  ${i.title}` + (STATE_LABEL[i.state] ? `  [${STATE_LABEL[i.state]}]` : "");
+    const b = document.createElement("span");
+    if (i.status) b.append(miniBtn("undo", true, () => markSlot(i.id, "clear")));
+    else b.append(miniBtn("Done", false, () => markSlot(i.id, "done")), miniBtn("Skip", true, () => markSlot(i.id, "skipped")));
+    d.append(s, b); box.appendChild(d);
+  });
+  if (!t.items.length) box.textContent = "Nothing scheduled today.";
+}
+$("#briefBtn").onclick = async () => {
+  try { toast((await api("/api/briefing")).text); } catch (err) { toast("Error: " + err.message); }
+};
+
 async function loadMemory() {
   const rows = await api("/api/memory"), box = $("#memory"); box.innerHTML = "";
   rows.forEach(r => {
@@ -224,7 +280,9 @@ async function loadMemory() {
 }
 async function poll() {
   try {
-    (await api("/api/notifications")).forEach(n => {
+    const list = await api("/api/notifications");
+    if (list.length) loadToday();
+    list.forEach(n => {
       const t = document.createElement("div"); t.className = "toast"; t.textContent = n.text;
       t.onclick = () => t.remove(); $("#toasts").appendChild(t);
     });
@@ -232,7 +290,7 @@ async function poll() {
 }
 (async () => {
   (await api("/api/history")).forEach(m => bubble(m.role, m.content));
-  resetRemForm(); loadSchedule(); loadReminders(); loadMemory(); setInterval(poll, 15000);
+  resetRemForm(); loadSchedule(); loadReminders(); loadMemory(); setInterval(poll, 15000); setInterval(loadToday, 60000);
 })();
 </script>
 </body>
