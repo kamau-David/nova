@@ -55,5 +55,16 @@ def init():
                 notes TEXT,
                 notified INTEGER DEFAULT 0
             );
+            CREATE TABLE IF NOT EXISTS slot_log (
+                slot_id INTEGER NOT NULL,
+                date TEXT NOT NULL,              -- YYYY-MM-DD
+                status TEXT,                     -- 'done', 'skipped' or NULL (no answer yet)
+                nudged INTEGER DEFAULT 0,
+                PRIMARY KEY (slot_id, date)
+            );
+            CREATE TABLE IF NOT EXISTS kv (
+                key TEXT PRIMARY KEY,
+                value TEXT
+            );
             """
         )
