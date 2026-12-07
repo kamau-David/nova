@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>try{var t=localStorage.getItem("nova.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nova</title>
 <style>
-:root{--bg:#0f1115;--panel:#181b22;--text:#e8eaf0;--muted:#8b90a0;--accent:#6ea8ff;--border:#272b35;--user:#23304a}
-@media (prefers-color-scheme: light){:root{--bg:#f5f6f8;--panel:#fff;--text:#1b1e26;--muted:#6a7080;--accent:#2f6fe4;--border:#dfe2e8;--user:#e3ecff}}
+:root{color-scheme:light;--bg:#f4f5f8;--panel:#fff;--text:#1b1e26;--muted:#5d6475;--accent:#2b66dc;--on-accent:#fff;--border:#dcdfe6;--user:#e4ecff;--warn:#a85f00}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101218;--panel:#181b23;--text:#e8eaf0;--muted:#99a1b4;--accent:#7aa7ff;--on-accent:#0b1220;--border:#2a2f3b;--user:#26334f;--warn:#e5a93c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101218;--panel:#181b23;--text:#e8eaf0;--muted:#99a1b4;--accent:#7aa7ff;--on-accent:#0b1220;--border:#2a2f3b;--user:#26334f;--warn:#e5a93c}
 *{box-sizing:border-box}
 section{min-width:0}
 .add input,.add select{min-width:0;width:100%}
@@ -15,7 +17,6 @@ header{display:flex;align-items:center;gap:6px;padding:10px 20px;border-bottom:1
 header nav{display:flex;gap:6px;margin-left:16px}
 header span{color:var(--accent)}
 main{display:grid;grid-template-columns:190px minmax(0,1.5fr) minmax(320px,1fr);gap:16px;padding:16px;height:calc(100vh - 53px)}
-@media (max-width:1000px){main{grid-template-columns:1fr;height:auto}main.tutor{grid-template-columns:1fr}main.code{grid-template-columns:1fr}.chats{max-height:220px}}
 section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;min-height:0}
 h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 #log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:300px}
@@ -25,7 +26,9 @@ h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;
 form.row{display:flex;gap:8px;margin-top:10px}
 input,select,button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px}
 input[type=text]{flex:1;min-width:0}
-button{cursor:pointer;background:var(--accent);color:#fff;border:0}
+button{cursor:pointer;background:var(--accent);color:var(--on-accent);border:0}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+::placeholder{color:var(--muted);opacity:1}
 button.ghost{background:none;color:var(--muted);padding:0 6px}
 .side{overflow-y:auto;gap:12px}
 .slot{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)}
@@ -39,13 +42,13 @@ button.ghost{background:none;color:var(--muted);padding:0 6px}
 .chatitem:hover{border-color:var(--border)}
 .chatitem.active{background:var(--user);border-color:var(--accent)}
 .chatitem .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
-.chatitem .ops{white-space:nowrap;opacity:.0}
-.chatitem:hover .ops,.chatitem.active .ops{opacity:1}
+.chatitem .ops{white-space:nowrap;display:none}
+.chatitem:hover .ops,.chatitem.active .ops{display:inline}
 .hidden{display:none !important}
 #topicName,#chatTitle,#projName,#selCount{text-transform:none;letter-spacing:0;font-size:16px;color:var(--text)}
 .tab{background:none;color:var(--muted);border:1px solid transparent;border-radius:8px;padding:6px 14px}
 .tab.active{background:var(--user);color:var(--text);border-color:var(--accent)}
-.badge{background:var(--accent);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-left:6px;font-weight:600}
+.badge{background:var(--accent);color:var(--on-accent);border-radius:999px;padding:0 7px;font-size:12px;margin-left:6px;font-weight:600}
 main.tutor{grid-template-columns:300px minmax(0,1fr)}
 main.code{grid-template-columns:330px minmax(0,1fr)}
 .topic.file{padding:3px 8px;font-size:13px;word-break:break-all}
@@ -55,7 +58,7 @@ main.code{grid-template-columns:330px minmax(0,1fr)}
 .diff .del{background:rgba(217,83,79,.2)}
 .diff .hunk{color:var(--accent)}
 .diff .meta{color:var(--muted);font-weight:600}
-.warn{color:#e0a030;font-size:13px;margin:6px 0}
+.warn{color:var(--warn);font-size:13px;margin:6px 0}
 .msg pre,.rich pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;overflow-x:auto;margin:6px 0;white-space:pre}
 code{font-family:ui-monospace,Consolas,monospace;font-size:13px}
 .para{margin:0 0 8px;white-space:pre-wrap}
@@ -82,11 +85,25 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:13px}
 .state-done{color:var(--muted);text-decoration:line-through}
 .state-skipped{color:var(--muted)}
 .state-now{font-weight:600}
-.state-pending{color:#e0a030}
+.state-pending{color:var(--warn)}
 .act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-color:var(--accent)}
 .act button{padding:4px 10px}
 #toasts{position:fixed;right:16px;top:16px;display:flex;flex-direction:column;gap:8px;z-index:5}
-.toast{background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;max-width:280px;white-space:pre-wrap;cursor:pointer}
+.toast{background:var(--accent);color:var(--on-accent);padding:10px 14px;border-radius:10px;max-width:280px;white-space:pre-wrap;cursor:pointer}
+.chathead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.chathead h2{margin:0}
+.chathead button{padding:5px 12px}
+@media (max-width:1000px){
+  main{grid-template-columns:1fr;height:auto}
+  main.tutor,main.code{grid-template-columns:1fr}
+  .chats{flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;gap:10px;padding:10px 14px}
+  .chats h2{display:none}
+  .chats #newChat{flex:none;white-space:nowrap}
+  #chatList{display:flex;gap:6px}
+  #chatList .chatitem{flex:none;max-width:240px;white-space:nowrap}
+  #chatList .chatitem:not(.active) .ops{display:none}
+}
+@media (min-width:1001px){#newChatTop{display:none}}
 </style>
 </head>
 <body>
@@ -96,6 +113,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:13px}
     <button class="tab" data-view="tutor" type="button">Tutor<span class="badge hidden" id="dueBadge"></span></button>
     <button class="tab" data-view="code" type="button">Code</button>
   </nav>
+  <button class="tab" id="themeBtn" type="button" style="margin-left:auto" title="Switch between automatic, light and dark">Theme: auto</button>
 </header>
 <div id="toasts"></div>
 <main id="chatView">
@@ -105,13 +123,13 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:13px}
     <div id="chatList"></div>
   </section>
   <section>
-    <h2 id="chatTitle">Chat</h2>
+    <div class="chathead"><h2 id="chatTitle">Chat</h2><button id="newChatTop" type="button">+ New chat</button></div>
     <div id="log"></div>
     <div class="chips">
       <button class="chip" type="button" data-q="What should I be doing now?">What should I be doing now?</button>
       <button class="chip" type="button" data-q="Help me plan the rest of my day.">Plan the rest of my day</button>
     </div>
-    <form class="row" id="chat"><input type="text" id="input" placeholder="Talk to Nova..." autocomplete="off" autofocus><button>Send</button></form>
+    <form class="row" id="chat"><input type="text" id="input" placeholder="Talk to Nova..." autocomplete="off"><button>Send</button></form>
   </section>
   <section class="side">
     <div>
@@ -277,7 +295,7 @@ async function openChat(id) {
     if (currentChat !== id) return;  // user already switched to another chat
     msgs.forEach(m => bubble(m.role, m.content));
   } catch (err) { toast("Could not open chat: " + err.message); }
-  $("#input").focus();
+  $("#input").focus({preventScroll: true});
 }
 async function initChats() {
   await refreshChats();
@@ -285,10 +303,11 @@ async function initChats() {
   if (!chatCache.some(c => c.id === id)) id = chatCache[0].id;
   await openChat(id);
 }
-$("#newChat").onclick = async () => {
+async function newChat() {
   try { const r = await api("/api/chats", {method: "POST"}); await refreshChats(); await openChat(r.id); }
   catch (err) { toast("Could not create chat: " + err.message); }
-};
+}
+$("#newChat").onclick = newChat; $("#newChatTop").onclick = newChat;
 async function renameChat(c) {
   const name = prompt("Rename chat", c.title);
   if (name === null || !name.trim()) return;
@@ -490,10 +509,10 @@ function showView(v) {
   $("#chatView").classList.toggle("hidden", v !== "chat");
   $("#tutorView").classList.toggle("hidden", v !== "tutor");
   $("#codeView").classList.toggle("hidden", v !== "code");
-  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.view === v));
-  if (v === "tutor") loadTutor(); else if (v === "code") loadCode(); else $("#input").focus();
+  document.querySelectorAll(".tab[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+  if (v === "tutor") loadTutor(); else if (v === "code") loadCode(); else $("#input").focus({preventScroll: true});
 }
-document.querySelectorAll(".tab").forEach(b => b.onclick = () => showView(b.dataset.view));
+document.querySelectorAll(".tab[data-view]").forEach(b => b.onclick = () => showView(b.dataset.view));
 function setDueBadge(n) { const b = $("#dueBadge"); b.textContent = n; b.classList.toggle("hidden", !n); }
 
 // ---- Tutor: topics ----
@@ -820,6 +839,21 @@ async function loadChanges() {
   });
   if (!r.changes.length) box.textContent = "No changes yet.";
 }
+
+// ---- theme: auto (follows the system), light, or dark ----
+const THEMES = ["auto", "light", "dark"];
+function savedTheme() { try { return localStorage.getItem("nova.theme") || "auto"; } catch (_) { return "auto"; } }
+function applyTheme(t) {
+  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+  else document.documentElement.removeAttribute("data-theme");
+  $("#themeBtn").textContent = "Theme: " + t;
+}
+$("#themeBtn").onclick = () => {
+  const next = THEMES[(THEMES.indexOf(savedTheme()) + 1) % THEMES.length];
+  try { localStorage.setItem("nova.theme", next); } catch (_) {}
+  applyTheme(next);
+};
+applyTheme(savedTheme());
 
 async function loadMemory() {
   const rows = await api("/api/memory"), box = $("#memory"); box.innerHTML = "";
