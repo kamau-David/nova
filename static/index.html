@@ -8,11 +8,14 @@
 :root{--bg:#0f1115;--panel:#181b22;--text:#e8eaf0;--muted:#8b90a0;--accent:#6ea8ff;--border:#272b35;--user:#23304a}
 @media (prefers-color-scheme: light){:root{--bg:#f5f6f8;--panel:#fff;--text:#1b1e26;--muted:#6a7080;--accent:#2f6fe4;--border:#dfe2e8;--user:#e3ecff}}
 *{box-sizing:border-box}
+section{min-width:0}
+.add input,.add select{min-width:0;width:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
-header{padding:14px 20px;border-bottom:1px solid var(--border);font-weight:600}
+header{display:flex;align-items:center;gap:6px;padding:10px 20px;border-bottom:1px solid var(--border);font-weight:600}
+header nav{display:flex;gap:6px;margin-left:16px}
 header span{color:var(--accent)}
-main{display:grid;grid-template-columns:2fr 1fr;gap:16px;padding:16px;height:calc(100vh - 53px)}
-@media (max-width:800px){main{grid-template-columns:1fr;height:auto}}
+main{display:grid;grid-template-columns:190px minmax(0,1.5fr) minmax(320px,1fr);gap:16px;padding:16px;height:calc(100vh - 53px)}
+@media (max-width:1000px){main{grid-template-columns:1fr;height:auto}main.tutor{grid-template-columns:1fr}main.code{grid-template-columns:1fr}.chats{max-height:220px}}
 section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;min-height:0}
 h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 #log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:300px}
@@ -31,6 +34,47 @@ button.ghost{background:none;color:var(--muted);padding:0 6px}
 .add input[name=title]{grid-column:1/-1}.add button{grid-column:1/-1}
 .add.rem{grid-template-columns:1fr 1fr}
 .slot span:last-child{white-space:nowrap}
+.chats{overflow-y:auto;gap:8px}
+.chatitem{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.chatitem:hover{border-color:var(--border)}
+.chatitem.active{background:var(--user);border-color:var(--accent)}
+.chatitem .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.chatitem .ops{white-space:nowrap;opacity:.0}
+.chatitem:hover .ops,.chatitem.active .ops{opacity:1}
+.hidden{display:none !important}
+#topicName,#chatTitle,#projName,#selCount{text-transform:none;letter-spacing:0;font-size:16px;color:var(--text)}
+.tab{background:none;color:var(--muted);border:1px solid transparent;border-radius:8px;padding:6px 14px}
+.tab.active{background:var(--user);color:var(--text);border-color:var(--accent)}
+.badge{background:var(--accent);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-left:6px;font-weight:600}
+main.tutor{grid-template-columns:300px minmax(0,1fr)}
+main.code{grid-template-columns:330px minmax(0,1fr)}
+.topic.file{padding:3px 8px;font-size:13px;word-break:break-all}
+.diff{font-family:ui-monospace,Consolas,monospace;font-size:13px;border:1px solid var(--border);border-radius:8px;padding:6px 0;overflow-x:auto;margin:8px 0}
+.diff div{padding:0 10px;white-space:pre}
+.diff .add{background:rgba(47,163,107,.2)}
+.diff .del{background:rgba(217,83,79,.2)}
+.diff .hunk{color:var(--accent)}
+.diff .meta{color:var(--muted);font-weight:600}
+.warn{color:#e0a030;font-size:13px;margin:6px 0}
+.msg pre,.rich pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;overflow-x:auto;margin:6px 0;white-space:pre}
+code{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.para{margin:0 0 8px;white-space:pre-wrap}
+.topic{padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.topic:hover{border-color:var(--border)}
+.topic.active{background:var(--user);border-color:var(--accent)}
+.topic .sub,.progress{color:var(--muted);font-size:13px}
+.statline{color:var(--muted);margin:2px 0 10px}
+.actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.actions button.sec{background:none;color:var(--accent);border:1px solid var(--border)}
+.actions button:disabled{opacity:.5;cursor:default}
+#stage{flex:1;overflow-y:auto;min-height:220px;padding-top:4px}
+.qtext{font-size:16px;margin:8px 0 12px;white-space:pre-wrap}
+.opt{display:block;width:100%;text-align:left;background:var(--bg);color:var(--text);border:1px solid var(--border);margin:6px 0;padding:10px 12px;border-radius:10px;white-space:pre-wrap}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.ok{border-color:#2fa36b;background:rgba(47,163,107,.2)}
+.opt.bad{border-color:#d9534f;background:rgba(217,83,79,.2)}
+.feedback{margin:10px 0;white-space:pre-wrap}
+.result-row{padding:8px 0;border-bottom:1px solid var(--border);white-space:pre-wrap}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .chip{background:none;color:var(--accent);border:1px solid var(--border);border-radius:999px;padding:4px 12px;font-size:13px}
 .mini{padding:2px 8px;margin-left:4px}
@@ -46,11 +90,22 @@ button.ghost{background:none;color:var(--muted);padding:0 6px}
 </style>
 </head>
 <body>
-<header><span>Nova</span> &middot; personal assistant</header>
+<header><span>Nova</span> &middot; personal assistant
+  <nav>
+    <button class="tab active" data-view="chat" type="button">Chat</button>
+    <button class="tab" data-view="tutor" type="button">Tutor<span class="badge hidden" id="dueBadge"></span></button>
+    <button class="tab" data-view="code" type="button">Code</button>
+  </nav>
+</header>
 <div id="toasts"></div>
-<main>
+<main id="chatView">
+  <section class="chats">
+    <h2>Chats</h2>
+    <button id="newChat" type="button">+ New chat</button>
+    <div id="chatList"></div>
+  </section>
   <section>
-    <h2>Chat</h2>
+    <h2 id="chatTitle">Chat</h2>
     <div id="log"></div>
     <div class="chips">
       <button class="chip" type="button" data-q="What should I be doing now?">What should I be doing now?</button>
@@ -62,6 +117,7 @@ button.ghost{background:none;color:var(--muted);padding:0 6px}
     <div>
       <h2>Today <button class="ghost" type="button" id="briefBtn">briefing</button></h2>
       <div class="nowline" id="nowline"></div>
+      <div class="nowline" id="reviewLine"></div>
       <div id="today"></div>
     </div>
     <div>
@@ -95,27 +151,168 @@ button.ghost{background:none;color:var(--muted);padding:0 6px}
     </div>
   </section>
 </main>
+<main id="codeView" class="code hidden">
+  <section class="side">
+    <div>
+      <h2>Projects</h2>
+      <form class="add" id="addProject" style="grid-template-columns:1fr">
+        <input type="text" name="path" placeholder="Folder path, e.g. C:\dev\NOVA" required>
+        <input type="text" name="name" placeholder="Name (optional)" maxlength="60">
+        <button>Add project</button>
+      </form>
+      <div class="warn">Files you analyse are sent to the AI provider. Secret files (.env, keys) are blocked and never sent. Nova never runs code, and writes nothing until you approve a diff.</div>
+      <div id="projectList"></div>
+    </div>
+    <div id="filesBox" class="hidden">
+      <h2>Files <span class="progress" id="selCount"></span></h2>
+      <input type="text" id="fileFilter" placeholder="Filter files..." style="width:100%;margin-bottom:6px">
+      <div id="fileList"></div>
+    </div>
+    <div>
+      <h2>Recent changes</h2>
+      <div id="changeList"></div>
+    </div>
+  </section>
+  <section>
+    <div id="codeBody" class="hidden">
+      <h2 id="projName"></h2>
+      <div class="statline" id="selFiles"></div>
+      <div class="actions">
+        <button type="button" data-cact="explain">Explain</button>
+        <button type="button" class="sec" data-cact="bugs">Find bugs</button>
+        <button type="button" class="sec" data-cact="review">Review</button>
+        <button type="button" class="sec" data-cact="tests">Suggest tests</button>
+      </div>
+      <form class="row" id="askCode" style="margin:0 0 8px"><input type="text" id="codeQ" placeholder="Ask a question about the selected code..."><button>Ask</button></form>
+      <form class="row" id="changeForm" style="margin:0"><input type="text" id="changeText" placeholder="Describe a change, e.g. add input validation to add_slot"><button>Propose change</button></form>
+      <div class="actions" style="margin-top:8px"><button type="button" class="sec" id="writeTests">Write tests as a new file</button><span class="progress">Proposals are only previews until you apply them.</span></div>
+    </div>
+    <div id="codeStage" class="rich"></div>
+  </section>
+</main>
+<main id="tutorView" class="tutor hidden">
+  <section class="side">
+    <div>
+      <h2>Topics</h2>
+      <button id="reviewAll" type="button" class="hidden">Review all due</button>
+      <form class="add" id="addTopic" style="grid-template-columns:1fr;margin-top:8px">
+        <input type="text" name="name" placeholder="New topic, e.g. Python functions" maxlength="80" required>
+        <select name="level"><option>beginner</option><option>intermediate</option><option>advanced</option></select>
+        <button>Add topic</button>
+      </form>
+      <div id="topicList"></div>
+    </div>
+  </section>
+  <section>
+    <div id="paneBody" class="hidden">
+      <h2 id="topicName"></h2>
+      <div class="statline" id="topicStats"></div>
+      <div class="actions">
+        <button type="button" data-act="explain">Explain</button>
+        <button type="button" class="sec" data-act="simpler">Simpler</button>
+        <button type="button" class="sec" data-act="deeper">Go deeper</button>
+        <button type="button" class="sec" data-act="chat">Ask Nova in chat</button>
+      </div>
+      <div class="actions">
+        <select id="quizCount"><option value="5">5 questions</option><option value="10" selected>10 questions</option><option value="20">20 questions</option></select>
+        <button type="button" data-act="quiz">Start quiz</button>
+        <button type="button" class="sec" data-act="review" id="reviewBtn">Review due</button>
+        <button type="button" class="sec" data-act="mistakes">Explain my mistakes</button>
+      </div>
+      <div class="actions">
+        <span class="progress">Level</span>
+        <select id="levelSel"><option>beginner</option><option>intermediate</option><option>advanced</option></select>
+        <button type="button" class="ghost" id="delTopic">delete topic</button>
+      </div>
+    </div>
+    <div id="stage" class="rich"></div>
+  </section>
+</main>
 <script>
 const $ = s => document.querySelector(s);
 const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
 const JSONH = {"Content-Type": "application/json"};
 async function api(path, opts) {
   const r = await fetch(path, opts);
-  if (!r.ok) throw new Error(await r.text());
+  if (!r.ok) {
+    const t = await r.text(); let m = t;
+    try { const j = JSON.parse(t); if (typeof j.detail === "string") m = j.detail; } catch (_) {}
+    throw new Error(m);
+  }
   return r.json();
 }
 function bubble(role, text) {
   const d = document.createElement("div");
-  d.className = "msg " + role; d.textContent = text;
+  d.className = "msg " + role;
+  if (role === "assistant") renderRich(d, text); else d.textContent = text;
   $("#log").appendChild(d); $("#log").scrollTop = 1e9;
   return d;
 }
+// ---- chats (separate conversations) ----
+let currentChat = null, chatCache = [];
+function rememberChat(id) { try { localStorage.setItem("nova.chat", String(id)); } catch (_) {} }
+function savedChat() { try { return +localStorage.getItem("nova.chat"); } catch (_) { return 0; } }
+function renderChats() {
+  const box = $("#chatList"); box.innerHTML = "";
+  chatCache.forEach(c => {
+    const d = document.createElement("div"); d.className = "chatitem" + (c.id === currentChat ? " active" : "");
+    const t = document.createElement("span"); t.className = "t"; t.textContent = c.title; t.title = c.title;
+    const ops = document.createElement("span"); ops.className = "ops";
+    const e = document.createElement("button"); e.className = "ghost"; e.type = "button"; e.textContent = "edit";
+    e.onclick = ev => { ev.stopPropagation(); renameChat(c); };
+    const x = document.createElement("button"); x.className = "ghost"; x.type = "button"; x.textContent = "x";
+    x.onclick = ev => { ev.stopPropagation(); deleteChat(c); };
+    d.onclick = () => openChat(c.id);
+    ops.append(e, x); d.append(t, ops); box.appendChild(d);
+  });
+  const cur = chatCache.find(c => c.id === currentChat);
+  $("#chatTitle").textContent = cur ? cur.title : "Chat";
+}
+async function refreshChats() { chatCache = await api("/api/chats"); renderChats(); }
+async function openChat(id) {
+  currentChat = id; rememberChat(id);
+  $("#log").innerHTML = ""; renderChats();
+  try {
+    const msgs = await api("/api/history?chat_id=" + id);
+    if (currentChat !== id) return;  // user already switched to another chat
+    msgs.forEach(m => bubble(m.role, m.content));
+  } catch (err) { toast("Could not open chat: " + err.message); }
+  $("#input").focus();
+}
+async function initChats() {
+  await refreshChats();
+  let id = savedChat();
+  if (!chatCache.some(c => c.id === id)) id = chatCache[0].id;
+  await openChat(id);
+}
+$("#newChat").onclick = async () => {
+  try { const r = await api("/api/chats", {method: "POST"}); await refreshChats(); await openChat(r.id); }
+  catch (err) { toast("Could not create chat: " + err.message); }
+};
+async function renameChat(c) {
+  const name = prompt("Rename chat", c.title);
+  if (name === null || !name.trim()) return;
+  try { await api("/api/chats/" + c.id, {method: "PUT", headers: JSONH, body: JSON.stringify({title: name})}); await refreshChats(); }
+  catch (err) { toast("Could not rename: " + err.message); }
+}
+async function deleteChat(c) {
+  if (!confirm(`Delete "${c.title}" and all its messages? Your schedule and memory are not affected.`)) return;
+  try {
+    await api("/api/chats/" + c.id, {method: "DELETE"});
+    await refreshChats();
+    if (c.id === currentChat) await openChat(chatCache[0].id);
+  } catch (err) { toast("Could not delete: " + err.message); }
+}
+
 async function sendMessage(t) {
+  const chatId = currentChat;
   bubble("user", t);
   const wait = bubble("assistant", "...");
   try {
-    const r = await api("/api/chat", {method: "POST", headers: JSONH, body: JSON.stringify({message: t})});
-    wait.textContent = r.reply; showActions(r.actions || []); loadMemory();
+    const r = await api("/api/chat", {method: "POST", headers: JSONH, body: JSON.stringify({message: t, chat_id: chatId})});
+    renderRich(wait, r.reply);
+    if (chatId === currentChat) showActions(r.actions || []);  // do not show approve buttons in a different chat
+    loadMemory(); refreshChats();
   } catch (err) { wait.textContent = "Error: " + err.message; }
 }
 $("#chat").onsubmit = e => {
@@ -252,6 +449,12 @@ async function loadToday() {
   let head = t.now.length ? "Now: " + t.now.map(i => i.title).join(", ") : "Nothing scheduled right now.";
   if (t.next) head += `   Next: ${t.next.start} ${t.next.title} (in ${fmtMin(t.next.minutes_until)})`;
   $("#nowline").textContent = head;
+  const rl = $("#reviewLine"); rl.textContent = "";
+  if (t.reviews_due > 0) {
+    rl.append(`Review due: ${t.reviews_due} quiz question${t.reviews_due === 1 ? "" : "s"} `);
+    rl.append(miniBtn("Review", false, () => { showView("tutor"); startReview(null); }));
+  }
+  setDueBadge(t.reviews_due || 0);
   t.items.forEach(i => {
     const d = document.createElement("div"); d.className = "slot state-" + i.state;
     const s = document.createElement("span");
@@ -266,6 +469,357 @@ async function loadToday() {
 $("#briefBtn").onclick = async () => {
   try { toast((await api("/api/briefing")).text); } catch (err) { toast("Error: " + err.message); }
 };
+
+// ---- rich text: ``` code fences become code blocks (safe: everything is set as text) ----
+function renderRich(el, text) {
+  el.textContent = "";
+  String(text).split("```").forEach((part, i) => {
+    if (i % 2 === 1) {
+      const nl = part.indexOf("\n");
+      const code = nl >= 0 && /^[\w+#.-]*$/.test(part.slice(0, nl).trim()) ? part.slice(nl + 1) : part;
+      const pre = document.createElement("pre"), c = document.createElement("code");
+      c.textContent = code.replace(/\n$/, ""); pre.appendChild(c); el.appendChild(pre);
+    } else if (part.trim()) {
+      const p = document.createElement("div"); p.className = "para"; p.textContent = part.trim(); el.appendChild(p);
+    }
+  });
+}
+
+// ---- views: Chat / Tutor ----
+function showView(v) {
+  $("#chatView").classList.toggle("hidden", v !== "chat");
+  $("#tutorView").classList.toggle("hidden", v !== "tutor");
+  $("#codeView").classList.toggle("hidden", v !== "code");
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+  if (v === "tutor") loadTutor(); else if (v === "code") loadCode(); else $("#input").focus();
+}
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => showView(b.dataset.view));
+function setDueBadge(n) { const b = $("#dueBadge"); b.textContent = n; b.classList.toggle("hidden", !n); }
+
+// ---- Tutor: topics ----
+const HINT = "Add a topic on the left, then pick it to start learning.";
+let topicsCache = [], curTopic = null, quiz = null;
+const stage = () => $("#stage");
+function showPane(has) {
+  $("#paneBody").classList.toggle("hidden", !has);
+  if (!has && !quiz) stage().textContent = HINT;
+}
+async function loadTutor() {
+  try {
+    const o = await api("/api/tutor");
+    topicsCache = o.topics; setDueBadge(o.total_due);
+    $("#reviewAll").classList.toggle("hidden", !o.total_due);
+    $("#reviewAll").textContent = `Review all due (${o.total_due})`;
+    renderTopics();
+    if (curTopic && topicsCache.some(t => t.id === curTopic)) await refreshTopicHeader();
+    else { curTopic = null; showPane(false); }
+  } catch (err) { toast("Could not load tutor: " + err.message); }
+}
+function renderTopics() {
+  const box = $("#topicList"); box.innerHTML = "";
+  topicsCache.forEach(t => {
+    const d = document.createElement("div"); d.className = "topic" + (t.id === curTopic ? " active" : "");
+    const n = document.createElement("div"); n.textContent = t.name;
+    if (t.stats.due) { const b = document.createElement("span"); b.className = "badge"; b.textContent = t.stats.due + " due"; n.append(b); }
+    const sub = document.createElement("div"); sub.className = "sub";
+    sub.textContent = `${t.level} - ` + (t.stats.accuracy === null ? "no answers yet" : t.stats.accuracy + "% correct");
+    d.append(n, sub); d.onclick = () => openTopic(t.id); box.appendChild(d);
+  });
+  if (!topicsCache.length) box.textContent = "No topics yet.";
+}
+async function refreshTopicHeader() {
+  const d = await api("/api/topics/" + curTopic), s = d.stats;
+  showPane(true);
+  $("#topicName").textContent = d.topic.name; $("#levelSel").value = d.topic.level;
+  $("#topicStats").textContent = `${s.n} questions, ${s.answered} answered, ` +
+    (s.accuracy === null ? "no accuracy yet" : `${s.accuracy}% correct`) + `, ${s.due} due, ${s.weak} shaky, ${s.mastered} mastered`;
+  $("#reviewBtn").textContent = `Review due (${s.due})`; $("#reviewBtn").disabled = !s.due;
+  return d;
+}
+async function openTopic(id) {
+  curTopic = id; quiz = null; renderTopics();
+  try {
+    const d = await refreshTopicHeader();
+    if (d.topic.notes) renderRich(stage(), d.topic.notes);
+    else stage().textContent = "Press Explain to learn this topic, then Start quiz to practise it.";
+  } catch (err) { toast("Could not open topic: " + err.message); }
+}
+$("#addTopic").onsubmit = async e => {
+  e.preventDefault(); const f = e.target.elements;
+  try {
+    const r = await api("/api/topics", {method: "POST", headers: JSONH, body: JSON.stringify({name: f.name.value, level: f.level.value})});
+    f.name.value = ""; await loadTutor(); await openTopic(r.id);
+  } catch (err) { toast("Could not add topic: " + err.message); }
+};
+$("#levelSel").onchange = async () => {
+  try { await api("/api/topics/" + curTopic, {method: "PUT", headers: JSONH, body: JSON.stringify({level: $("#levelSel").value})}); loadTutor(); }
+  catch (err) { toast("Could not change level: " + err.message); }
+};
+$("#delTopic").onclick = async () => {
+  const t = topicsCache.find(x => x.id === curTopic); if (!t) return;
+  if (!confirm(`Delete "${t.name}" with all its questions and progress?`)) return;
+  try { await api("/api/topics/" + t.id, {method: "DELETE"}); curTopic = null; quiz = null; await loadTutor(); }
+  catch (err) { toast("Could not delete: " + err.message); }
+};
+async function withBusy(btn, label, fn) {
+  const old = btn.textContent; btn.disabled = true; if (label) btn.textContent = label;
+  try { await fn(); } catch (err) { quiz = null; stage().textContent = "Error: " + err.message; }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+document.querySelectorAll("#paneBody [data-act]").forEach(b => b.onclick = () => {
+  if (!curTopic) return;
+  const a = b.dataset.act, post = (path, body) => api(path, {method: "POST", headers: JSONH, body: JSON.stringify(body || {})});
+  if (a === "explain" || a === "simpler" || a === "deeper") withBusy(b, "Thinking...", async () => {
+    quiz = null; stage().textContent = "Thinking...";
+    renderRich(stage(), (await post(`/api/topics/${curTopic}/explain`, {mode: a})).text);
+  });
+  else if (a === "quiz") withBusy(b, "Writing questions...", async () => {
+    quiz = null; stage().textContent = "Writing questions... (about 10-20 seconds)";
+    const qs = (await post(`/api/topics/${curTopic}/quiz`, {count: +$("#quizCount").value})).questions;
+    runQuiz(qs, {topicId: curTopic}); refreshTopicHeader().catch(() => {});
+  });
+  else if (a === "review") startReview(curTopic);
+  else if (a === "mistakes") withBusy(b, "Thinking...", async () => {
+    quiz = null; stage().textContent = "Thinking...";
+    renderRich(stage(), (await post(`/api/topics/${curTopic}/mistakes`)).text);
+  });
+  else if (a === "chat") withBusy(b, "", async () => {
+    const r = await post(`/api/topics/${curTopic}/chat`);
+    await refreshChats(); showView("chat"); await openChat(r.id);
+  });
+});
+$("#reviewAll").onclick = () => { curTopic = null; renderTopics(); showPane(false); startReview(null); };
+
+// ---- Tutor: quiz + review runner (keys 1-4 answer, Enter goes on) ----
+async function startReview(topicId) {
+  try {
+    const r = await api("/api/review?limit=20" + (topicId ? "&topic_id=" + topicId : ""));
+    quiz = null;
+    if (!r.questions.length) { stage().textContent = "Nothing is due for review right now."; return; }
+    runQuiz(r.questions, {topicId: topicId || null, label: "Review"});
+  } catch (err) { toast("Could not load review: " + err.message); }
+}
+function runQuiz(list, opts) {
+  quiz = {list, i: 0, results: [], answered: false, busy: false, retry: !!opts.retry,
+          topicId: opts.topicId || null, label: opts.label || (opts.retry ? "Retry" : "Quiz")};
+  renderQuestion();
+}
+function renderQuestion() {
+  const q = quiz.list[quiz.i], box = stage(); box.innerHTML = "";
+  quiz.answered = false; quiz.busy = false;
+  const p = document.createElement("div"); p.className = "progress";
+  p.textContent = `${quiz.label}${q.topic ? " - " + q.topic : ""} - question ${quiz.i + 1} of ${quiz.list.length}`;
+  const t = document.createElement("div"); t.className = "qtext"; t.textContent = q.question;
+  box.append(p, t);
+  q.options.forEach((o, idx) => {
+    const b = document.createElement("button"); b.className = "opt"; b.type = "button"; b.dataset.idx = idx;
+    b.textContent = `${idx + 1}.  ${o}`; b.onclick = () => answerQuestion(idx); box.appendChild(b);
+  });
+  const fb = document.createElement("div"); fb.className = "feedback"; fb.id = "feedback"; box.appendChild(fb);
+  const nx = document.createElement("button"); nx.id = "nextBtn"; nx.type = "button"; nx.className = "hidden";
+  nx.textContent = quiz.i + 1 === quiz.list.length ? "See results (Enter)" : "Next (Enter)"; nx.onclick = nextQuestion; box.appendChild(nx);
+  const hint = document.createElement("div"); hint.className = "progress"; hint.style.marginTop = "10px";
+  hint.textContent = "Keys: 1-4 to answer, Enter for next"; box.appendChild(hint);
+}
+async function answerQuestion(idx) {
+  if (!quiz || quiz.busy || quiz.answered) return;
+  quiz.busy = true; const q = quiz.list[quiz.i];
+  let r;
+  try { r = await api("/api/answer", {method: "POST", headers: JSONH, body: JSON.stringify({question_id: q.id, choice: idx, retry: quiz.retry})}); }
+  catch (err) { quiz.busy = false; toast("Could not save answer: " + err.message); return; }
+  document.querySelectorAll("#stage .opt").forEach(b => {
+    b.disabled = true; const i = +b.dataset.idx;
+    if (i === r.answer) b.classList.add("ok"); else if (i === idx) b.classList.add("bad");
+  });
+  $("#feedback").textContent = (r.correct ? "Correct. " : "Not quite. ") + (r.explanation || "");
+  quiz.results.push({q, chosen: idx, correct: r.correct, answer: r.answer});
+  quiz.answered = true; quiz.busy = false; $("#nextBtn").classList.remove("hidden");
+}
+function nextQuestion() {
+  if (!quiz || !quiz.answered) return;
+  quiz.i++; if (quiz.i >= quiz.list.length) showResults(); else renderQuestion();
+}
+function showResults() {
+  const box = stage(); box.innerHTML = "";
+  const total = quiz.results.length, right = quiz.results.filter(r => r.correct).length;
+  const missed = quiz.results.filter(r => !r.correct);
+  const h = document.createElement("div"); h.className = "qtext";
+  h.textContent = `Score: ${right} / ${total}` + (total ? ` (${Math.round(100 * right / total)}%)` : "");
+  const note = document.createElement("div"); note.className = "progress";
+  note.textContent = quiz.retry ? "Retries do not change your review schedule."
+    : missed.length ? "Missed questions come back for review tomorrow." : "Nice. These come back in a few days.";
+  box.append(h, note);
+  missed.forEach(m => {
+    const d = document.createElement("div"); d.className = "result-row";
+    d.textContent = `${m.q.question}\nYou chose: ${m.q.options[m.chosen]}\nCorrect: ${m.q.options[m.answer]}`; box.appendChild(d);
+  });
+  const row = document.createElement("div"); row.className = "actions"; row.style.marginTop = "12px";
+  const mk = (label, sec, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (sec) b.className = "sec"; b.onclick = fn; row.appendChild(b); };
+  if (missed.length) mk("Retry missed", false, () => runQuiz(missed.map(m => m.q), {retry: true, topicId: quiz.topicId, label: "Retry"}));
+  if (missed.length && quiz.topicId) mk("Explain my mistakes", true, () => document.querySelector('[data-act="mistakes"]').click());
+  mk("Done", true, () => { quiz = null; if (curTopic) openTopic(curTopic); else showPane(false); loadTutor(); });
+  box.appendChild(row);
+  loadTutor(); loadToday();
+}
+document.addEventListener("keydown", e => {
+  if (!quiz || $("#tutorView").classList.contains("hidden")) return;
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.key >= "1" && e.key <= "4") {
+    const b = document.querySelector(`#stage .opt[data-idx="${+e.key - 1}"]`); if (b && !b.disabled) b.click();
+  } else if (e.key === "Enter" && e.target.tagName !== "BUTTON") nextQuestion();
+});
+
+// ---- Code: projects, files, analysis, and approval-gated changes ----
+const CODE_HINT = "Add a project folder on the left, then pick files to explain, review or change.";
+let projects = [], curProject = null, codeFiles = [], selected = [];
+const cstage = () => $("#codeStage");
+const codePost = (path, body) => api(path, {method: "POST", headers: JSONH, body: JSON.stringify(body || {})});
+async function loadCode() {
+  try { projects = await api("/api/code/projects"); } catch (err) { toast("Could not load projects: " + err.message); return; }
+  if (curProject && !projects.some(p => p.id === curProject)) { curProject = null; selected = []; codeFiles = []; }
+  renderProjects();
+  if (!curProject) {
+    $("#filesBox").classList.add("hidden"); $("#codeBody").classList.add("hidden");
+    cstage().textContent = CODE_HINT;
+  }
+  loadChanges();
+}
+function renderProjects() {
+  const box = $("#projectList"); box.innerHTML = "";
+  projects.forEach(p => {
+    const d = document.createElement("div"); d.className = "chatitem" + (p.id === curProject ? " active" : "");
+    const t = document.createElement("span"); t.className = "t"; t.textContent = p.name; t.title = p.path;
+    const x = document.createElement("button"); x.className = "ghost"; x.type = "button"; x.textContent = "x";
+    x.onclick = ev => { ev.stopPropagation(); removeProject(p); };
+    d.onclick = () => openProject(p.id); d.append(t, x); box.appendChild(d);
+  });
+  if (!projects.length) box.textContent = "No projects yet.";
+}
+$("#addProject").onsubmit = async e => {
+  e.preventDefault(); const f = e.target.elements;
+  try {
+    const r = await codePost("/api/code/projects", {path: f.path.value.trim(), name: f.name.value.trim()});
+    f.path.value = ""; f.name.value = ""; await loadCode(); await openProject(r.id);
+  } catch (err) { toast("Could not add project: " + err.message); }
+};
+async function removeProject(p) {
+  if (!confirm(`Remove "${p.name}" from Nova? Your files are not touched.`)) return;
+  try { await api("/api/code/projects/" + p.id, {method: "DELETE"}); if (curProject === p.id) curProject = null; await loadCode(); }
+  catch (err) { toast("Could not remove: " + err.message); }
+}
+async function openProject(id) {
+  curProject = id; selected = []; codeFiles = []; renderProjects();
+  try { codeFiles = (await api(`/api/code/projects/${id}/files`)).files; }
+  catch (err) { toast("Could not read the project: " + err.message); }
+  $("#filesBox").classList.remove("hidden"); $("#codeBody").classList.remove("hidden");
+  $("#projName").textContent = projects.find(p => p.id === id).name;
+  $("#fileFilter").value = ""; renderFiles(); renderSelected();
+  cstage().textContent = "Select one or more files, then choose an action.";
+  loadChanges();
+}
+function renderFiles() {
+  const q = $("#fileFilter").value.toLowerCase(), box = $("#fileList"); box.innerHTML = "";
+  const all = codeFiles.filter(f => f.path.toLowerCase().includes(q)), list = all.slice(0, 300);
+  list.forEach(f => {
+    const d = document.createElement("div"); d.className = "topic file" + (selected.includes(f.path) ? " active" : "");
+    d.textContent = f.path; d.onclick = () => toggleFile(f.path); box.appendChild(d);
+  });
+  if (!list.length) box.textContent = codeFiles.length ? "No files match." : "No readable source files found.";
+  if (all.length > list.length) { const n = document.createElement("div"); n.className = "progress"; n.textContent = `Showing 300 of ${all.length}. Use the filter.`; box.appendChild(n); }
+}
+function toggleFile(p) {
+  const i = selected.indexOf(p);
+  if (i >= 0) selected.splice(i, 1);
+  else if (selected.length >= 8) { toast("You can pick at most 8 files at a time."); return; }
+  else selected.push(p);
+  renderFiles(); renderSelected();
+}
+function renderSelected() {
+  $("#selCount").textContent = selected.length ? `(${selected.length} selected)` : "";
+  $("#selFiles").textContent = selected.length ? "Selected: " + selected.join(", ") : "No files selected. Click files on the left (up to 8).";
+}
+$("#fileFilter").oninput = renderFiles;
+function needFiles() { if (!selected.length) { toast("Select at least one file first."); return false; } return true; }
+async function codeBusy(btn, label, fn) {
+  const old = btn.textContent; btn.disabled = true; btn.textContent = label;
+  try { await fn(); } catch (err) { cstage().textContent = "Error: " + err.message; }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+document.querySelectorAll("[data-cact]").forEach(b => b.onclick = () => {
+  if (!needFiles()) return;
+  codeBusy(b, "Thinking...", async () => {
+    cstage().textContent = "Reading the files and thinking... (10-30 seconds)";
+    renderRich(cstage(), (await codePost("/api/code/analyze", {project_id: curProject, paths: selected, mode: b.dataset.cact})).text);
+  });
+});
+$("#askCode").onsubmit = e => {
+  e.preventDefault(); const q = $("#codeQ").value.trim();
+  if (!q) { toast("Type a question first."); return; }
+  if (!needFiles()) return;
+  codeBusy($("#askCode button"), "...", async () => {
+    cstage().textContent = "Reading the files and thinking... (10-30 seconds)";
+    renderRich(cstage(), (await codePost("/api/code/analyze", {project_id: curProject, paths: selected, mode: "ask", question: q})).text);
+  });
+};
+async function proposeChange(instruction, btn) {
+  if (!needFiles()) return;
+  await codeBusy(btn, "Drafting...", async () => {
+    cstage().textContent = "Nova is drafting the change. Nothing is written to your files.";
+    const r = await codePost("/api/code/propose", {project_id: curProject, paths: selected, instruction});
+    showChange(r.change); loadChanges();
+  });
+}
+$("#changeForm").onsubmit = e => {
+  e.preventDefault(); const t = $("#changeText").value.trim();
+  if (t.length < 3) { toast("Describe the change first."); return; }
+  proposeChange(t, $("#changeForm button"));
+};
+$("#writeTests").onclick = () => proposeChange(
+  "Write tests for the selected files as a new test file, using the project's testing framework. Do not change the existing files.", $("#writeTests"));
+
+function renderDiff(el, text) {
+  el.textContent = "";
+  text.split("\n").forEach(line => {
+    const d = document.createElement("div");
+    d.className = line.startsWith("+++") || line.startsWith("---") ? "meta" : line.startsWith("@@") ? "hunk"
+      : line.startsWith("+") ? "add" : line.startsWith("-") ? "del" : "";
+    d.textContent = line || " "; el.appendChild(d);
+  });
+}
+function showChange(ch) {
+  const box = cstage(); box.innerHTML = "";
+  const h = document.createElement("div"); h.className = "qtext"; h.textContent = `Change #${ch.id}: ${ch.summary || ch.instruction}`;
+  const meta = document.createElement("div"); meta.className = "progress";
+  meta.textContent = ch.files.map(f => (f.kind === "create" ? "new file " : "edit ") + f.path).join(", ") + `  -  status: ${ch.status}`;
+  const diff = document.createElement("div"); diff.className = "diff"; renderDiff(diff, ch.diff || "");
+  box.append(h, meta, diff);
+  const row = document.createElement("div"); row.className = "actions";
+  const mk = (label, sec, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (sec) b.className = "sec"; b.onclick = fn; row.appendChild(b); };
+  const act = async (verb) => {
+    try { const r = await codePost(`/api/code/changes/${ch.id}/${verb}`); showChange(r.change || (await api("/api/code/changes/" + ch.id)).change); loadChanges(); }
+    catch (err) { toast(err.message); }
+  };
+  if (ch.status === "proposed") { mk("Apply to my files", false, () => act("apply")); mk("Reject", true, () => act("reject")); }
+  else if (ch.status === "applied") {
+    mk("Undo", true, () => act("undo"));
+    const n = document.createElement("div"); n.className = "progress";
+    n.textContent = "Applied. VS Code reloads the file from disk automatically unless it has unsaved edits. A backup is kept for Undo.";
+    box.appendChild(n);
+  }
+  box.appendChild(row);
+}
+async function openChange(id) {
+  try { showChange((await api("/api/code/changes/" + id)).change); } catch (err) { toast("Could not open change: " + err.message); }
+}
+async function loadChanges() {
+  let r; try { r = await api("/api/code/changes" + (curProject ? "?project_id=" + curProject : "")); } catch (_) { return; }
+  const box = $("#changeList"); box.innerHTML = "";
+  r.changes.forEach(c => {
+    const d = document.createElement("div"); d.className = "topic file";
+    d.textContent = `#${c.id} ${c.status} - ${(c.summary || c.instruction).slice(0, 60)}`; d.onclick = () => openChange(c.id); box.appendChild(d);
+  });
+  if (!r.changes.length) box.textContent = "No changes yet.";
+}
 
 async function loadMemory() {
   const rows = await api("/api/memory"), box = $("#memory"); box.innerHTML = "";
@@ -289,7 +843,7 @@ async function poll() {
   } catch (_) {}
 }
 (async () => {
-  (await api("/api/history")).forEach(m => bubble(m.role, m.content));
+  await initChats();
   resetRemForm(); loadSchedule(); loadReminders(); loadMemory(); setInterval(poll, 15000); setInterval(loadToday, 60000);
 })();
 </script>
