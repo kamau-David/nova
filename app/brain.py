@@ -3,7 +3,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from . import actions, coach, db
+from . import actions, chats, coach, db
 
 PROVIDER = os.getenv("NOVA_PROVIDER", "gemini").lower()  # "gemini" or "openai"
 MODEL = os.getenv("NOVA_MODEL", "gemini-2.5-flash" if PROVIDER == "gemini" else "gpt-4o-mini")
@@ -52,7 +52,7 @@ def complete(system, history):
     return resp.choices[0].message.content or ""
 
 
-def system_prompt():
+def system_prompt(chat_title=None):
     now = datetime.now()
     profile = PROFILE.read_text(encoding="utf-8") if PROFILE.exists() else "(no profile yet)"
     with db.conn() as c:
@@ -77,6 +77,12 @@ def system_prompt():
     ) or "- (none)"
     mem_txt = "\n".join(f"- {r['text']}" for r in reversed(mem)) or "- (nothing yet)"
 
+    title_line = (
+        f"\nCHAT TITLE: {chat_title} (the user keeps separate chats for separate topics)\n"
+        if chat_title and chat_title != chats.DEFAULT_TITLE
+        else ""
+    )
+
     return f"""You are Nova, a personal assistant, daily-life partner and tutor for one person.
 Be direct, warm and concise. Give honest assessments, not flattery.
 
@@ -86,7 +92,7 @@ ABOUT THE USER
 NOW: {DAYS[now.weekday()]} {now:%Y-%m-%d %H:%M}
 
 {coach.prompt_context(now)}
-
+{title_line}
 WEEKLY SCHEDULE (the number in brackets is the slot id)
 {week_txt}
 
@@ -102,6 +108,8 @@ RULES
 - If something has passed with no update, ask briefly whether it was done or skipped and remind the user to
   mark it in the Today panel. Do not scold. Use LAST 7 DAYS to notice patterns (for example a slot that keeps
   getting skipped) and mention them kindly and directly, once.
+- If TUTOR shows reviews due, mention it once and suggest a quick review in the Tutor tab. When the user asks
+  to learn something, teach step by step and offer to quiz them. Tracked quizzes live in the Tutor tab.
 - As a tutor: explain simply, then check understanding with a short question or quiz.
 - To change the schedule, say briefly what you propose, then end with one line per change:
   [[action: {{"op": "add", "day": 0, "start": "09:00", "end": "11:00", "title": "Python practice"}}]]
@@ -120,13 +128,18 @@ RULES
 """
 
 
-def chat(user_text):
+def chat(user_text, chat_id):
     with db.conn() as c:
-        rows = c.execute("SELECT role, content FROM messages ORDER BY id DESC LIMIT 20").fetchall()
+        chat_row = c.execute("SELECT title FROM chats WHERE id=?", (chat_id,)).fetchone()
+        if not chat_row:
+            raise LookupError("Chat not found")
+        rows = c.execute(
+            "SELECT role, content FROM messages WHERE chat_id=? ORDER BY id DESC LIMIT 20", (chat_id,)
+        ).fetchall()
     history = [{"role": r["role"], "content": r["content"]} for r in reversed(rows)]
     history.append({"role": "user", "content": user_text})
 
-    raw = complete(system_prompt(), history)
+    raw = complete(system_prompt(chat_row["title"]), history)
 
     facts = [f.strip() for f in REMEMBER.findall(raw) if f.strip()]
     text, found = actions.extract(REMEMBER.sub("", raw))
@@ -141,8 +154,9 @@ def chat(user_text):
         reply = "Here is the change I propose. Approve it below."
 
     with db.conn() as c:
-        c.execute("INSERT INTO messages(role, content) VALUES('user', ?)", (user_text,))
-        c.execute("INSERT INTO messages(role, content) VALUES('assistant', ?)", (reply,))
+        c.execute("INSERT INTO messages(chat_id, role, content) VALUES(?, 'user', ?)", (chat_id, user_text))
+        c.execute("INSERT INTO messages(chat_id, role, content) VALUES(?, 'assistant', ?)", (chat_id, reply))
+        chats.touch(c, chat_id, user_text)
         for f in facts:
             c.execute("INSERT INTO memory(text) VALUES(?)", (f,))
     return {"reply": reply, "actions": proposals}
