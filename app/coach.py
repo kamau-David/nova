@@ -81,6 +81,7 @@ def today_payload(now):
         "now": [i for i in items if i["state"] == "now"],
         "next": next((i for i in items if i["state"] == "upcoming"), None),
         "pending": [i for i in items if i["state"] == "pending"],
+        "reviews_due": due_reviews(now),
     }
 
 
@@ -152,6 +153,38 @@ def prompt_context(now):
     if wl:
         lines.append("LAST 7 DAYS (slots the user marked)")
         lines.extend(wl)
+    tc = tutor_context(now)
+    if tc:
+        lines.append(tc)
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- tutor reviews
+
+def due_reviews(now):
+    """How many quiz questions are due for spaced review today."""
+    with db.conn() as c:
+        return c.execute(
+            "SELECT COUNT(*) AS n FROM questions WHERE next_due IS NOT NULL AND next_due<=?",
+            (now.strftime("%Y-%m-%d"),),
+        ).fetchone()["n"]
+
+
+def tutor_context(now):
+    """A short summary of the topics being learned, for the model's system prompt."""
+    with db.conn() as c:
+        rows = c.execute(
+            "SELECT t.name, t.level, COALESCE(SUM(q.n_seen), 0) AS seen, COALESCE(SUM(q.n_right), 0) AS right_, "
+            "COALESCE(SUM(q.next_due IS NOT NULL AND q.next_due <= ?), 0) AS due "
+            "FROM topics t LEFT JOIN questions q ON q.topic_id = t.id GROUP BY t.id ORDER BY t.name LIMIT 10",
+            (now.strftime("%Y-%m-%d"),),
+        ).fetchall()
+    if not rows:
+        return ""
+    lines = ["TUTOR (topics the user is learning)"]
+    for r in rows:
+        acc = f"{round(100 * r['right_'] / r['seen'])}% correct over {r['seen']} answers" if r["seen"] else "no answers yet"
+        lines.append(f"- {r['name']} ({r['level']}): {acc}, {r['due']} due for review")
     return "\n".join(lines)
 
 
@@ -218,6 +251,9 @@ def build_briefing(now):
         unmarked = sum(1 for r in yrows if r["status"] is None)
         bits = [f"{done} done", f"{skipped} skipped"] + ([f"{unmarked} not marked"] if unmarked else [])
         parts.append("Yesterday: " + ", ".join(bits) + ".")
+    reviews = due_reviews(now)
+    if reviews:
+        parts.append(f"{reviews} quiz question{'s' if reviews != 1 else ''} due for review.")
     text = " ".join(parts)
     return text if len(text) <= 240 else text[:237].rstrip() + "..."
 
